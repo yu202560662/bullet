@@ -1,15 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
-project(opencv_demo LANGUAGES CXX)
+project(opencv_bullet LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-
 find_package(OpenCV 4 REQUIRED)
-message(STATUS "OpenCV version: ${OpenCV_VERSION}")
-message(STATUS "OpenCV include dirs: ${OpenCV_INCLUDE_DIRS}")
+message(STATUS "OpenCV ${OpenCV_VERSION} @ ${OpenCV_INCLUDE_DIRS}")
 
-// add_executable(opencv_demo src/main.cpp)
-// target_include_directories(opencv_demo PRIVATE ${OpenCV_INCLUDE_DIRS})
-// target_link_libraries(opencv_demo PRIVATE ${OpenCV_LIBS})
-
+add_executable(bullet1 src/bullet1.cpp)
+target_link_libraries(bullet1 PRIVATE ${OpenCV_LIBS})

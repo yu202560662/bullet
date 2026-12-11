@@ -1,0 +1,55 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "C/C++: g++ 生成活动文件",
+            "command": "/usr/bin/g++",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "${file}",
+                "-o",
+                "${workspaceFolder}/build/${fileBasenameNoExtension}",
+                "$(pkg-config --cflags --libs opencv4)"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "g++ + pkg-config opencv4；输出 build/，cwd 为项目根"
+        },
+        {
+            "label": "build: cmake",
+            "type": "shell",
+            "command": "cmake --build ${workspaceFolder}/build",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build",
+            "detail": "走 CMakeLists.txt 的完整构建"
+        },
+        {
+            "label": "run: bullet1",
+            "type": "shell",
+            "command": "${workspaceFolder}/build/bullet1",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": [
+                "build: cmake"
+            ],
+            "problemMatcher": [],
+            "detail": "在项目根目录运行（保证 picture/ 相对路径可用）"
+        }
+    ]
+}
