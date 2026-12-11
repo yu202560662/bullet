@@ -12,7 +12,7 @@ using namespace cv;
 int main()
 
 {
-Mat img,imgresize,imghsv,imgblur,mask;
+Mat img,imgresize,imghsv,imgblur,mask,imgcanny;
 
 // 定义图片路径
 string path1="/home/yun/opencv_bullet/picture/1.jpg";
@@ -25,34 +25,10 @@ string path5="/home/yun/opencv_bullet/picture/5.jpg";
 img=imread(path1);
 
 // 缩小原图
-resize(img,imgresize,Size(),0.3,0.3);
-// if(img.empty()){ cout<<"读图失败: "<<path<<endl; return -1; }
-// cvtColor(img,imghsv,COLOR_BGR2HSV);
-// GaussianBlur(imghsv,imgblur,Size(3,3),0,0);
-// namedWindow("TRACKBARS",(640,200));
-// createTrackbar("hmin","TRACKBARS",&hmin,179);
-// createTrackbar("smin","TRACKBARS",&smin,255);
-// createTrackbar("vmin","TRACKBARS",&vmin,255);
-// createTrackbar("hmax","TRACKBARS",&hmax,179);
-// createTrackbar("smax","TRACKBARS",&smax,255);
-// createTrackbar("vmax","TRACKBARS",&vmax,255);
-
-
-
-
-// Scalar lower(hmin,smin,vmin);
-// Scalar upper(hmax,smax,vmax);
-// inRange(imgblur,lower,upper,mask);
-
-// getContours(mask,img);
-// imshow("img",img);
-// imshow("mask",mask);
-
-// for (int i=0;i<rois.size();i++)
-// {   string st="ROI"+to_string(i);
-//     imshow(st,rois[i]);
-// }
-imshow("img",imgresize);
+resize(img,imgresize,Size(),0.5,0.5);
+GaussianBlur(imgresize,imgblur,Size(5,5),0,0);
+Canny(imgblur,imgcanny,50,150);
+imshow("img",imgcanny);
 waitKey(0);
 return 0;
 }
