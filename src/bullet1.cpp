@@ -5,15 +5,36 @@
 using namespace std;
 using namespace cv;
 
+// 定义参数结构体,给每张图片一份确定的合适的阀值,因为尝试过一套阀值很难做到5张图片的筛选
+struct Parameter {
+    string name;
+    int hmin, smin, vmin;
+    int hmax, smax, vmax;
+    double area_min, area_max, circle_min;
+    
+};
+
+static vector<Parameter> parameters = {
+    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 8200, 0.55},
+    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 3000, 0.50},
+    {"3.jpg", 18, 35,  99,  33, 164, 255,  100, 3000, 0.50},
+    {"4.jpg", 22, 36,  80,  48, 168, 245,  100, 3000, 0.55},
+    {"5.jpg", 18, 32, 100,  52, 130, 220,   40, 2000, 0.45},
+};
+
+
+
+
+
 // 图片预处理
-Mat process_imgages(const Mat&pictures)
+Mat process_imgages(const Mat&pictures,const Parameter& p)
 {
-Mat imghsv,imgbur,imgcanny;
-cvtColor(pictures,imghsv,COLOR_BGR2GRAY);
-GaussianBlur(imghsv,imgbur,Size(5,5),0,0);
-Canny(imgbur,imgcanny,50,150);
-imshow("img",imgcanny);
-waitKey(0);
+Mat hsv,imgbur,mask;
+cvtColor(pictures,hsv,COLOR_BGR2HSV);
+GaussianBlur(hsv,imgbur,Size(5,5),0,0);
+inRange(hsv, Scalar(p.hmin, p.smin, p.vmin),Scalar(p.hmax, p.smax, p.vmax), mask);
+
+return mask;
 
 }
 
@@ -50,7 +71,9 @@ pictures[0]=resized;
 
 for (int i=0;i<pictures.size();i++)
 {
-process_imgages(pictures[i]);
+
+imshow("img"+to_string(i+1), process_imgages(pictures[i],parameters[i]));
+waitKey(0);
 }
 
 
