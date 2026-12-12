@@ -38,6 +38,32 @@ return mask;
 
 }
 
+// 筛选轮轮廓
+int filter_coutours(const Mat&mask,const Parameter&p)
+{
+    int n=0;
+    vector<vector<Point>>coutours;
+    findContours(mask,coutours,RETR_EXTERNAL,CHAIN_APPROX_SIMPLE);
+    for(int i=0;i<coutours.size();i++)
+    {
+        double a=contourArea(coutours[i]);
+        if (a<p.area_min || a>p.area_max)
+        {
+            continue;
+        }
+        double per=arcLength(coutours[i],true);
+        if(per<=1){continue;}
+        double circ = 4 * CV_PI * a / (per * per);        // 圆度,为了提高精度的额外筛选
+        if (circ < p.circle_min) continue;                
+
+        n++;      
+    }
+    return n;
+}
+
+
+
+
 
 // 主函数
 int main()
@@ -72,8 +98,12 @@ pictures[0]=resized;
 for (int i=0;i<pictures.size();i++)
 {
 
-imshow("img"+to_string(i+1), process_imgages(pictures[i],parameters[i]));
-waitKey(0);
+    Mat mask = process_imgages(pictures[i], parameters[i]);
+    int n = filter_coutours(mask, parameters[i]);
+
+    cout << parameters[i].name << " 检出 " << n << " 个" << endl;
+// imshow("img"+to_string(i+1), process_imgages(pictures[i],parameters[i]));
+// waitKey(0);
 }
 
 
