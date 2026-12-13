@@ -15,8 +15,8 @@ struct Parameter {
 };
 
 static vector<Parameter> parameters = {
-    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 3500, 0.35},
-    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 3000, 0.20},
+    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 8000, 0.35},
+    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 5000, 0.20},
     {"3.jpg", 18, 35,  99,  33, 164, 255,  100, 3000, 0.45},
     {"4.jpg", 22, 36,  80,  48, 168, 245,  100, 3000, 0.55},
     {"5.jpg", 18, 32, 100,  52, 130, 220,   40, 2000, 0.30},
@@ -33,6 +33,10 @@ Mat hsv,imgbur,mask;
 cvtColor(pictures,hsv,COLOR_BGR2HSV);
 GaussianBlur(hsv,imgbur,Size(5,5),0,0);
 inRange(hsv, Scalar(p.hmin, p.smin, p.vmin),Scalar(p.hmax, p.smax, p.vmax), mask);
+Mat kernel_e = getStructuringElement(MORPH_ELLIPSE, Size(7, 7));
+
+erode(mask, mask, kernel_e);
+
 
 return mask;
 
