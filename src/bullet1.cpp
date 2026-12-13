@@ -15,11 +15,11 @@ struct Parameter {
 };
 
 static vector<Parameter> parameters = {
-    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 8200, 0.55},
-    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 3000, 0.50},
-    {"3.jpg", 18, 35,  99,  33, 164, 255,  100, 3000, 0.50},
+    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 3500, 0.35},
+    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 3000, 0.20},
+    {"3.jpg", 18, 35,  99,  33, 164, 255,  100, 3000, 0.45},
     {"4.jpg", 22, 36,  80,  48, 168, 245,  100, 3000, 0.55},
-    {"5.jpg", 18, 32, 100,  52, 130, 220,   40, 2000, 0.45},
+    {"5.jpg", 18, 32, 100,  52, 130, 220,   40, 2000, 0.30},
 };
 
 
@@ -39,8 +39,8 @@ return mask;
 }
 
 // 筛选轮轮廓
-int filter_coutours(const Mat&mask,const Parameter&p)
-{
+Mat filter_coutours(const Mat&mask,const Parameter&p,const Mat&input)
+{   Mat out = input.clone();   
     int n=0;
     vector<vector<Point>>coutours;
     findContours(mask,coutours,RETR_EXTERNAL,CHAIN_APPROX_SIMPLE);
@@ -55,10 +55,10 @@ int filter_coutours(const Mat&mask,const Parameter&p)
         if(per<=1){continue;}
         double circ = 4 * CV_PI * a / (per * per);        // 圆度,为了提高精度的额外筛选
         if (circ < p.circle_min) continue;                
-
+        drawContours(out, coutours, i, Scalar(0, 0, 255), 2);
         n++;      
     }
-    return n;
+    return out;
 }
 
 
@@ -99,11 +99,11 @@ for (int i=0;i<pictures.size();i++)
 {
 
     Mat mask = process_imgages(pictures[i], parameters[i]);
-    int n = filter_coutours(mask, parameters[i]);
+    // int n = filter_coutours(mask, parameters[i]);
 
-    cout << parameters[i].name << " 检出 " << n << " 个" << endl;
-// imshow("img"+to_string(i+1), process_imgages(pictures[i],parameters[i]));
-// waitKey(0);
+    // cout << parameters[i].name << " 检出 " << n << " 个" << endl;
+imshow("img"+to_string(i+1), filter_coutours(mask, parameters[i],pictures[i]));
+waitKey(0);
 }
 
 
