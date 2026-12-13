@@ -15,8 +15,8 @@ struct Parameter {
 };
 
 static vector<Parameter> parameters = {
-    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 8000, 0.35},
-    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 5000, 0.20},
+    {"1.jpg", 21, 39, 113,  32, 160, 219, 1500, 4500, 0.35},   
+    {"2.jpg", 18, 36,  79,  32, 184, 255,  100, 3000, 0.20},
     {"3.jpg", 18, 35,  99,  33, 164, 255,  100, 3000, 0.45},
     {"4.jpg", 22, 36,  80,  48, 168, 245,  100, 3000, 0.55},
     {"5.jpg", 18, 32, 100,  52, 130, 220,   40, 2000, 0.30},
@@ -42,26 +42,60 @@ return mask;
 
 }
 
+// 分水岭算法
+Mat split_watershed(const Mat& mask, double ratio = 0.30)
+{
+   
+    Mat dist;
+    distanceTransform(mask, dist, DIST_L2, 5);
+    normalize(dist, dist, 0, 1.0, NORM_MINMAX);     
+
+    
+    Mat sure_fg;
+    threshold(dist, sure_fg, ratio, 1.0, THRESH_BINARY);
+    sure_fg.convertTo(sure_fg, CV_8UC1, 255);
+
+    
+    Mat markers;
+    connectedComponents(sure_fg, markers);  
+    markers = markers + 1;                   
+    markers.setTo(0, mask - sure_fg == 255); 
+
+    
+    Mat bgr;
+    cvtColor(mask, bgr, COLOR_GRAY2BGR);     
+    watershed(bgr, markers);
+
+    return markers;
+}
+
 // 筛选轮轮廓
-Mat filter_coutours(const Mat&mask,const Parameter&p,const Mat&input)
+Mat filter_coutours(const Mat&mask,const Parameter&p,const Mat&input,int&n)
 {   Mat out = input.clone();   
-    int n=0;
-    vector<vector<Point>>coutours;
-    findContours(mask,coutours,RETR_EXTERNAL,CHAIN_APPROX_SIMPLE);
-    for(int i=0;i<coutours.size();i++)
-    {
-        double a=contourArea(coutours[i]);
-        if (a<p.area_min || a>p.area_max)
-        {
-            continue;
-        }
-        double per=arcLength(coutours[i],true);
-        if(per<=1){continue;}
-        double circ = 4 * CV_PI * a / (per * per);        // 圆度,为了提高精度的额外筛选
-        if (circ < p.circle_min) continue;                
-        drawContours(out, coutours, i, Scalar(0, 0, 255), 2);
-        n++;      
-    }
+    
+    Mat markers = split_watershed(mask, 0.30);   
+
+    double maxLab;
+    minMaxLoc(markers, nullptr, &maxLab);
+
+    n = 0;
+  for (int lab = 2; lab <= (int)maxLab; lab++) {
+    Mat one = (markers == lab);          
+    
+
+    vector<vector<Point>> contours;
+    findContours(one, contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
+    double area=contourArea(contours[0]);
+    if (area < p.area_min || area > p.area_max) continue;
+    if (contours.empty()) continue;
+
+    double per = arcLength(contours[0], true);             
+    if (per <= 1) continue;
+    if (4 * CV_PI * area / (per * per) < p.circle_min) continue;  
+
+    drawContours(out, contours, 0, Scalar(0, 0, 255), 2);
+    n++;
+}
     return out;
 }
 
@@ -103,11 +137,12 @@ for (int i=0;i<pictures.size();i++)
 {
 
     Mat mask = process_imgages(pictures[i], parameters[i]);
-    // int n = filter_coutours(mask, parameters[i]);
+    int n =0;
+    Mat out=filter_coutours(mask,parameters[i],pictures[i],n);
 
-    // cout << parameters[i].name << " 检出 " << n << " 个" << endl;
-imshow("img"+to_string(i+1), filter_coutours(mask, parameters[i],pictures[i]));
-waitKey(0);
+    cout << parameters[i].name << " 检出 " << n << " 个" << endl;
+    imshow("img"+to_string(i+1),out);
+    waitKey(0);
 }
 
 
