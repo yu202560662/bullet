@@ -100,6 +100,8 @@ int main()
         Mat out = filter_coutours(pictures[i], mask,parameters[i], n);
 
         cout << parameters[i].name << " 检出 " << n << " 个" << endl;
+        string text="count:"+to_string(n);
+        putText(out,text,Point(1,20),FONT_HERSHEY_SIMPLEX,1.0,Scalar(0, 0, 255), 2);
         imshow("img" + to_string(i + 1), out);
         waitKey(0);
     }
