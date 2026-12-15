@@ -10,84 +10,67 @@ struct Parameter {
     string name;
     int hmin, smin, vmin;
     int hmax, smax, vmax;
-    double area_min, area_max;
-    double ratio;       
+    int minR, maxR;        
+    int param2;         
+    int minDist;           
+    double colorRatio; ;       
 };
 
 static vector<Parameter> parameters = {
-    {"1.jpg", 21, 39, 113,  32, 160, 219, 300, 4500, 0.44},
-    {"2.jpg", 18, 36,  79,  32, 184, 255, 300, 3000, 0.36},
-    {"3.jpg", 18, 35,  99,  33, 164, 255, 300, 3000, 0.29},
-    {"4.jpg", 22, 36,  80,  48, 168, 245, 300, 3000, 0.50},
-    {"5.jpg", 18, 32, 100,  52, 130, 220, 300, 2000, 0.22},
+    {"1.jpg", 21, 39, 113,  32, 160, 219, 25, 45, 25, 20, 0.5},
+    {"2.jpg", 18, 36,  79,  32, 184, 255, 12, 30, 25, 40, 0.5},
+    {"3.jpg", 18, 35,  99,  33, 164, 255, 12, 24, 20, 25, 0.5},
+    {"4.jpg", 22, 36,  80,  48, 168, 245, 12, 24, 25, 20, 0.5},
+    {"5.jpg", 18, 32, 100,  52, 130, 220, 12, 24, 22, 20, 0.5},
 };
 
-// 图片预处理
-Mat process_imgages(const Mat& pictures, const Parameter& p)
+Mat process_imgages(const Mat& img, const Parameter& p)
 {
     Mat hsv, mask;
-    cvtColor(pictures, hsv, COLOR_BGR2HSV);
-    GaussianBlur(hsv, hsv, Size(5, 5), 0, 0);
+    cvtColor(img, hsv, COLOR_BGR2HSV);
     inRange(hsv, Scalar(p.hmin, p.smin, p.vmin),
                  Scalar(p.hmax, p.smax, p.vmax), mask);
-    Mat kernel=getStructuringElement(MORPH_ELLIPSE,Size(5,5));
-    erode(mask,mask,kernel,Point(-1,-1),2);
-    dilate(mask,mask,kernel,Point(-1,-1),2);
     return mask;
 }
 
-// 分水岭算法
-Mat split_watershed(const Mat& mask, double ratio)
+// 采用霍夫圆检测
+Mat filter_coutours(const Mat& img, const Mat& mask, const Parameter& p, int& n)
 {
-    Mat dist;
-    distanceTransform(mask, dist, DIST_L2, 5);
-    normalize(dist, dist, 0, 1.0, NORM_MINMAX);
 
-    Mat sure_fg;
-    threshold(dist, sure_fg, ratio, 1.0, THRESH_BINARY);
-    sure_fg.convertTo(sure_fg, CV_8UC1, 255);
+    Mat gray;
+    cvtColor(img, gray, COLOR_BGR2GRAY);
+    GaussianBlur(gray, gray, Size(5, 5), 0);
 
-    Mat markers;
-    connectedComponents(sure_fg, markers);
-    markers = markers + 1;
-    markers.setTo(0, mask - sure_fg == 255);
+    // 霍夫圆检测
+    vector<Vec3f> circles;
+    HoughCircles(gray, circles, HOUGH_GRADIENT,1,p.minDist,100,p.param2,           
+                 p.minR, p.maxR);    
 
-    Mat bgr;
-    cvtColor(mask, bgr, COLOR_GRAY2BGR);
-    watershed(bgr, markers);
-
-    return markers;
-}
-
-// 筛选轮廓
-Mat filter_coutours(const Mat& mask, const Parameter& p, const Mat& input, int& n)
-{
-    Mat out = input.clone();
-
-    Mat markers = split_watershed(mask, p.ratio); 
-
-    double maxLab;
-    minMaxLoc(markers, nullptr, &maxLab);
-
+    // 颜色验证
+    Mat out = img.clone();
     n = 0;
-    for (int lab = 2; lab <= (int)maxLab; lab++) {
-        Mat one = (markers == lab);
+    for (size_t i = 0; i < circles.size(); i++) {
+        int x = (int)circles[i][0];
+        int y = (int)circles[i][1];
+        int r = (int)circles[i][2];
 
-        vector<vector<Point>> contours;
-        findContours(one, contours, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
-        if (contours.empty()) continue;
+        
+        int x0 = max(0, x - r / 2);
+        int y0 = max(0, y - r / 2);
+        int x1 = min(img.cols, x + r / 2);
+        int y1 = min(img.rows, y + r / 2);
+        if (x1 <= x0 || y1 <= y0) continue;
 
-        double area = contourArea(contours[0]);
-        if (area < p.area_min || area > p.area_max) continue;
+        Mat patch = mask(Rect(x0, y0, x1 - x0, y1 - y0));
+        double ratio = (double)countNonZero(patch) / patch.total();
+        if (ratio < p.colorRatio) continue;      
 
-        drawContours(out, contours, 0, Scalar(0, 0, 255), 2);
+        circle(out, Point(x, y), r, Scalar(0, 0, 255), 2);
         n++;
     }
-
-   
     return out;
-}
 
+}
 // 主函数
 int main()
 {
@@ -114,7 +97,7 @@ int main()
     {
         Mat mask = process_imgages(pictures[i], parameters[i]);
         int n = 0;
-        Mat out = filter_coutours(mask, parameters[i], pictures[i], n);
+        Mat out = filter_coutours(pictures[i], mask,parameters[i], n);
 
         cout << parameters[i].name << " 检出 " << n << " 个" << endl;
         imshow("img" + to_string(i + 1), out);
