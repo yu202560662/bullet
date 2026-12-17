@@ -103,6 +103,7 @@ int main()
         string text="count:"+to_string(n);
         putText(out,text,Point(1,20),FONT_HERSHEY_SIMPLEX,1.0,Scalar(0, 0, 255), 2);
         imshow("img" + to_string(i + 1), out);
+        imwrite("/home/yun/opencv_bullet/output/"+ to_string(i + 1)+".jpg",out);
         waitKey(0);
     }
     return 0;
