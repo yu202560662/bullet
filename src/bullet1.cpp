@@ -16,14 +16,17 @@ struct Parameter {
     double colorRatio; ;       
 };
 
+
 static vector<Parameter> parameters = {
     {"1.jpg", 21, 39, 113,  32, 160, 219, 25, 45, 25, 20, 0.5},
-    {"2.jpg", 18, 36,  79,  32, 184, 255, 12, 30, 25, 40, 0.5},
+    {"2.jpg", 18, 36,  79,  32, 184, 255, 12, 26, 25, 35, 0.5},
     {"3.jpg", 18, 35,  99,  33, 164, 255, 12, 24, 20, 25, 0.5},
-    {"4.jpg", 22, 36,  80,  48, 168, 245, 12, 24, 25, 20, 0.5},
-    {"5.jpg", 18, 32, 100,  52, 130, 220, 12, 24, 22, 20, 0.5},
+    {"4.jpg", 22, 36,  80,  36, 168, 245, 12, 28, 18, 20, 0.9},
+    {"5.jpg", 18, 32, 100,  52, 130, 220, 12, 24, 14, 18, 0.5},
 };
 
+
+// 预处理
 Mat process_imgages(const Mat& img, const Parameter& p)
 {
     Mat hsv, mask;
@@ -36,7 +39,7 @@ Mat process_imgages(const Mat& img, const Parameter& p)
 // 采用霍夫圆检测
 Mat filter_coutours(const Mat& img, const Mat& mask, const Parameter& p, int& n)
 {
-
+    // 预处理
     Mat gray;
     cvtColor(img, gray, COLOR_BGR2GRAY);
     GaussianBlur(gray, gray, Size(5, 5), 0);
@@ -46,7 +49,7 @@ Mat filter_coutours(const Mat& img, const Mat& mask, const Parameter& p, int& n)
     HoughCircles(gray, circles, HOUGH_GRADIENT,1,p.minDist,100,p.param2,           
                  p.minR, p.maxR);    
 
-    // 颜色验证
+    // 筛选小球
     Mat out = img.clone();
     n = 0;
     for (size_t i = 0; i < circles.size(); i++) {
@@ -64,7 +67,7 @@ Mat filter_coutours(const Mat& img, const Mat& mask, const Parameter& p, int& n)
         Mat patch = mask(Rect(x0, y0, x1 - x0, y1 - y0));
         double ratio = (double)countNonZero(patch) / patch.total();
         if (ratio < p.colorRatio) continue;      
-
+        // 画圆
         circle(out, Point(x, y), r, Scalar(0, 0, 255), 2);
         n++;
     }
