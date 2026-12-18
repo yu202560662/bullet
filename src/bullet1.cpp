@@ -16,7 +16,7 @@ struct Parameter {
     double colorRatio; ;       
 };
 
-
+// 参数列表
 static vector<Parameter> parameters = {
     {"1.jpg", 21, 39, 113,  32, 160, 219, 25, 45, 25, 20, 0.5},
     {"2.jpg", 18, 36,  79,  32, 184, 255, 12, 26, 25, 35, 0.5},
@@ -76,7 +76,8 @@ Mat filter_coutours(const Mat& img, const Mat& mask, const Parameter& p, int& n)
 }
 // 主函数
 int main()
-{
+{   
+// 将5张待检图片打包储存
     string path1 = "/home/yun/opencv_bullet/picture/1.jpg";
     string path2 = "/home/yun/opencv_bullet/picture/2.jpg";
     string path3 = "/home/yun/opencv_bullet/picture/3.jpg";
@@ -91,13 +92,16 @@ int main()
 
     vector<Mat> pictures = {img1, img2, img3, img4, img5};
 
+    // 第一张图片的像素尺寸太大,先和其他图片统一尺寸
     Mat rotated, resized;
     rotate(pictures[0], rotated, ROTATE_90_CLOCKWISE);
     resize(rotated, resized, Size(1280, 720), 0, 0, INTER_AREA);
     pictures[0] = resized;
 
+    // 展示和保存检测后的图片
     for (int i = 0; i < (int)pictures.size(); i++)
-    {
+    {   
+        // 展示
         Mat mask = process_imgages(pictures[i], parameters[i]);
         int n = 0;
         Mat out = filter_coutours(pictures[i], mask,parameters[i], n);
@@ -106,6 +110,7 @@ int main()
         string text="count:"+to_string(n);
         putText(out,text,Point(1,20),FONT_HERSHEY_SIMPLEX,1.0,Scalar(0, 0, 255), 2);
         imshow("img" + to_string(i + 1), out);
+            // 保存
         imwrite("/home/yun/opencv_bullet/output/"+ to_string(i + 1)+".jpg",out);
         waitKey(0);
     }
